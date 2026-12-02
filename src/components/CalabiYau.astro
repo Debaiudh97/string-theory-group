@@ -1,0 +1,486 @@
+---
+// The opening figure: a live, turnable cross-section of a Calabi-Yau space.
+// The mathematics is in src/lib/calabi-yau.ts. Until the canvas is running (and
+// for good, if WebGL is unavailable) a still drawing of the same view is shown.
+
+import katex from 'katex';
+import { href } from '../lib/paths';
+
+const DEGREES = [3, 4, 5, 6, 7];
+const NAMES: Record<number, string> = {
+  3: 'a torus with three points removed and the simplest Calabi-Yau',
+  4: 'of the quartic K3 surface',
+  5: 'of the quintic Calabi-Yau threefold',
+  6: 'of the sextic Calabi-Yau fourfold',
+  7: 'of the septic Calabi-Yau fivefold',
+};
+const equation = (n: number) => katex.renderToString(`z_1^{${n}} + z_2^{${n}} = 1`, { throwOnError: false });
+---
+
+<figure class="cy" data-cy>
+  <div class="stage">
+    <img class="still" src={href('/calabi-yau.svg')} alt="" width="1000" height="1000" />
+    <canvas
+      tabindex="0"
+      role="img"
+      aria-label="A cross-section of a Calabi-Yau space, drawn in three dimensions. Drag, or use the arrow keys, to turn it."
+    ></canvas>
+  </div>
+
+  <figcaption>
+    <p class="what">
+      {
+        DEGREES.map((n) => (
+          <span data-n={n} hidden={n !== 5}>
+            {n === 3 ? 'The cubic curve' : 'A two-dimensional slice,'} <span set:html={equation(n)} />, {NAMES[n]},{' '}
+          </span>
+        ))
+      }
+      projected into three dimensions.{' '}<span class="hint">Drag to turn it.</span>
+    </p>
+
+    <form class="controls" onsubmit="return false">
+      <label class="angle">
+        <span>Projection angle</span>
+        <input type="range" name="alpha" min="0" max="180" step="1" value="45" />
+        <output class="numeric">45°</output>
+      </label>
+      <fieldset class="degree">
+        <legend>Degree <i>n</i></legend>
+        {
+          DEGREES.map((n) => (
+            <label>
+              <input class="visually-hidden" type="radio" name="n" value={n} checked={n === 5} />
+              <span class="numeric">{n}</span>
+            </label>
+          ))
+        }
+      </fieldset>
+    </form>
+  </figcaption>
+</figure>
+
+<script>
+  import {
+    buildSurface,
+    reproject,
+    initialRotation,
+    rotX,
+    rotY,
+    rotZ,
+    multiply,
+    CAMERA_DISTANCE,
+    LIGHT,
+    type Surface,
+  } from '../lib/calabi-yau';
+
+  const VERT = `#version 300 es
+    in vec3 aPos; in vec3 aNormal; in vec3 aColor; in vec2 aUv;
+    uniform mat3 uR; uniform float uDist; uniform vec2 uScale;
+    out vec3 vN; out vec3 vC; out vec2 vUv;
+    void main() {
+      vec3 p = uR * aPos;
+      vN = uR * aNormal; vC = aColor; vUv = aUv;
+      float w = (uDist - p.z) / uDist;
+      gl_Position = vec4(p.xy * uScale, -p.z * 0.5 * w, w);
+    }`;
+
+  const FRAG = `#version 300 es
+    precision highp float;
+    in vec3 vN; in vec3 vC; in vec2 vUv;
+    uniform vec3 uLight; uniform float uLines;
+    out vec4 o;
+    void main() {
+      vec3 n = normalize(vN);
+      float back = step(n.z, 0.0);
+      n = mix(n, -n, back);
+      float diffuse = max(dot(n, uLight), 0.0);
+      vec3 c = vC * (0.5 + 0.62 * diffuse) * mix(1.0, 0.78, back);
+      // Fine coordinate lines of constant xi and theta on each patch.
+      vec2 g = vUv * uLines;
+      vec2 f = abs(fract(g - 0.5) - 0.5) / fwidth(g);
+      float line = 1.0 - clamp(min(f.x, f.y), 0.0, 1.0);
+      c = mix(c, c * 0.6, line * 0.5);
+      o = vec4(c, 1.0);
+    }`;
+
+  function start(root: HTMLElement) {
+    const canvas = root.querySelector('canvas')!;
+    const gl = canvas.getContext('webgl2', { antialias: true, alpha: true });
+    if (!gl) return; // The still drawing stays.
+
+    const compile = (type: number, src: string) => {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return s;
+    };
+    const program = gl.createProgram()!;
+    gl.attachShader(program, compile(gl.VERTEX_SHADER, VERT));
+    gl.attachShader(program, compile(gl.FRAGMENT_SHADER, FRAG));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    gl.useProgram(program);
+
+    const buffer = (name: string, size: number) => {
+      const b = gl.createBuffer()!;
+      const loc = gl.getAttribLocation(program, name);
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+      return b;
+    };
+    const vao = gl.createVertexArray()!;
+    gl.bindVertexArray(vao);
+    const bPos = buffer('aPos', 3), bNormal = buffer('aNormal', 3), bColor = buffer('aColor', 3), bUv = buffer('aUv', 2);
+    const bIndex = gl.createBuffer()!;
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bIndex);
+
+    const uR = gl.getUniformLocation(program, 'uR');
+    const uScale = gl.getUniformLocation(program, 'uScale');
+    gl.uniform1f(gl.getUniformLocation(program, 'uDist'), CAMERA_DISTANCE);
+    gl.uniform3fv(gl.getUniformLocation(program, 'uLight'), LIGHT);
+    gl.uniform1f(gl.getUniformLocation(program, 'uLines'), 6);
+    gl.enable(gl.DEPTH_TEST);
+    gl.clearColor(0, 0, 0, 0);
+
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const state = {
+      n: 5,
+      alpha: Math.PI / 4,
+      R: initialRotation(),
+      spinning: !still.matches,
+      visible: true,
+      frame: 0,
+      last: 0,
+    };
+    let surface: Surface;
+
+    const upload = (b: WebGLBuffer, data: Float32Array) => {
+      gl.bindBuffer(gl.ARRAY_BUFFER, b);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+    };
+
+    function rebuild() {
+      surface = buildSurface(state.n, state.alpha, state.n > 5 ? 14 : 18);
+      upload(bPos, surface.positions);
+      upload(bNormal, surface.normals);
+      upload(bColor, surface.colors);
+      upload(bUv, surface.uvs);
+      gl!.bufferData(gl!.ELEMENT_ARRAY_BUFFER, surface.indices, gl!.STATIC_DRAW);
+    }
+
+    function draw(now: number) {
+      state.frame = 0;
+      if (state.spinning) {
+        const dt = state.last ? Math.min(now - state.last, 50) : 0;
+        state.R = multiply(state.R, rotZ(dt * 0.00012));
+        state.last = now;
+      }
+      gl!.viewport(0, 0, canvas.width, canvas.height);
+      gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
+      gl!.uniformMatrix3fv(uR, true, state.R);
+      gl!.uniform2f(uScale, 1, 1);
+      gl!.drawElements(gl!.TRIANGLES, surface.indices.length, gl!.UNSIGNED_INT, 0);
+      root.classList.add('is-live');
+      if (state.spinning) request();
+    }
+
+    function request() {
+      if (!state.frame && state.visible && !document.hidden) state.frame = requestAnimationFrame(draw);
+    }
+
+    function resize() {
+      const size = Math.round(canvas.clientWidth * Math.min(devicePixelRatio || 1, 2));
+      if (size && canvas.width !== size) {
+        canvas.width = canvas.height = size;
+        request();
+      }
+    }
+
+    // ----- turning it by hand -----
+
+    const stopSpinning = () => {
+      state.spinning = false;
+      state.last = 0;
+    };
+    const turn = (dx: number, dy: number) => {
+      state.R = multiply(multiply(rotX(dy), rotY(dx)), state.R);
+      request();
+    };
+
+    let drag: { x: number; y: number } | null = null;
+    canvas.addEventListener('pointerdown', (e) => {
+      drag = { x: e.clientX, y: e.clientY };
+      canvas.setPointerCapture(e.pointerId);
+      stopSpinning();
+      root.classList.add('is-held');
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const k = 3.2 / canvas.clientWidth;
+      turn((e.clientX - drag.x) * k, (e.clientY - drag.y) * k);
+      drag = { x: e.clientX, y: e.clientY };
+    });
+    const release = () => {
+      drag = null;
+      root.classList.remove('is-held');
+    };
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+
+    canvas.addEventListener('keydown', (e) => {
+      const step = 0.12;
+      const moves: Record<string, [number, number]> = {
+        ArrowLeft: [-step, 0],
+        ArrowRight: [step, 0],
+        ArrowUp: [0, -step],
+        ArrowDown: [0, step],
+      };
+      const move = moves[e.key];
+      if (!move) return;
+      e.preventDefault();
+      stopSpinning();
+      turn(...move);
+    });
+
+    // ----- the two controls -----
+
+    const angle = root.querySelector<HTMLInputElement>('input[name="alpha"]')!;
+    const readout = root.querySelector('output')!;
+    angle.addEventListener('input', () => {
+      state.alpha = (Number(angle.value) * Math.PI) / 180;
+      readout.textContent = `${angle.value}°`;
+      reproject(surface, state.n, state.alpha);
+      upload(bPos, surface.positions);
+      upload(bNormal, surface.normals);
+      request();
+    });
+
+    root.querySelectorAll<HTMLInputElement>('input[name="n"]').forEach((radio) =>
+      radio.addEventListener('change', () => {
+        state.n = Number(radio.value);
+        root.querySelectorAll<HTMLElement>('[data-n]').forEach((el) => (el.hidden = el.dataset.n !== radio.value));
+        rebuild();
+        request();
+      }),
+    );
+
+    // ----- only draw when there is something to see -----
+
+    new ResizeObserver(resize).observe(canvas);
+    new IntersectionObserver(([entry]) => {
+      state.visible = entry.isIntersecting;
+      state.last = 0;
+      request();
+    }).observe(canvas);
+    document.addEventListener('visibilitychange', () => {
+      state.last = 0;
+      request();
+    });
+    still.addEventListener('change', () => {
+      if (still.matches) stopSpinning();
+    });
+
+    rebuild();
+    resize();
+    request();
+  }
+
+  const figure = document.querySelector<HTMLElement>('[data-cy]');
+  if (figure) start(figure);
+</script>
+
+<style>
+  .cy {
+    margin: 0;
+    min-width: 0;
+  }
+
+  .stage {
+    position: relative;
+    width: min(100%, var(--stage, 44rem));
+    aspect-ratio: 1;
+    margin-inline: auto;
+  }
+
+  .still,
+  canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  canvas {
+    opacity: 0;
+    cursor: grab;
+    /* A vertical swipe scrolls the page; anything else turns the figure. */
+    touch-action: pan-y;
+    transition: opacity 0.5s var(--ease-out);
+  }
+
+  .still {
+    transition: opacity 0.5s var(--ease-out);
+  }
+
+  .is-live canvas {
+    opacity: 1;
+  }
+
+  .is-live .still {
+    opacity: 0;
+  }
+
+  .is-held canvas {
+    cursor: grabbing;
+  }
+
+  canvas:focus-visible {
+    outline-offset: -6px;
+    border-radius: 50%;
+  }
+
+  figcaption {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 1rem 2.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--rule);
+    font-family: var(--font-sans);
+    font-size: var(--step--1);
+    color: var(--soft);
+  }
+
+  .what {
+    margin: 0;
+    max-width: 30rem;
+    line-height: 1.5;
+  }
+
+  .what :global(.katex) {
+    color: var(--ink);
+  }
+
+  /* Without the canvas there is nothing to drag or adjust. */
+  .hint,
+  .controls {
+    display: none;
+  }
+
+  .is-live .hint {
+    display: inline;
+  }
+
+  .is-live .controls {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .angle {
+    display: grid;
+    grid-template-columns: auto 9rem 2.75rem;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  output {
+    color: var(--ink);
+    text-align: right;
+  }
+
+  input[type='range'] {
+    appearance: none;
+    width: 100%;
+    height: 1.5rem;
+    margin: 0;
+    background: none;
+    cursor: ew-resize;
+  }
+
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 1px;
+    background: var(--soft);
+  }
+
+  input[type='range']::-moz-range-track {
+    height: 1px;
+    background: var(--soft);
+  }
+
+  input[type='range']::-webkit-slider-thumb {
+    appearance: none;
+    width: 0.9rem;
+    height: 0.9rem;
+    margin-top: calc(-0.45rem + 0.5px);
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+    transition: scale 0.2s var(--ease-out);
+  }
+
+  input[type='range']::-moz-range-thumb {
+    width: 0.9rem;
+    height: 0.9rem;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  input[type='range']:hover::-webkit-slider-thumb,
+  input[type='range']:focus-visible::-webkit-slider-thumb {
+    scale: 1.25;
+  }
+
+  .degree {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .degree legend {
+    float: left;
+    margin-right: 0.4rem;
+    padding: 0;
+  }
+
+  .degree label span {
+    display: grid;
+    place-items: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    color: var(--ink);
+    cursor: pointer;
+    transition: border-color 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
+  }
+
+  .degree label:hover span {
+    border-color: var(--rule);
+  }
+
+  .degree input:checked + span {
+    background: var(--ink);
+    color: var(--ground);
+  }
+
+  .degree input:focus-visible + span {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  @media (max-width: 760px) {
+    figcaption {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .angle {
+      grid-template-columns: auto minmax(0, 1fr) 2.75rem;
+    }
+  }
+</style>

@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import { href } from '../lib/paths';
+---
+
+<Base title="Page not found">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>That page is not here</h1>
+      <p class="lede">
+        The address may have changed. Start again from the <a href={href('/')}>opening page</a>, or go to the
+        <a href={href('/publications/')}>papers</a>.
+      </p>
+    </header>
+  </div>
+</Base>

@@ -1,0 +1,270 @@
+/* String Theory Group, Bose Institute.
+   One sheet of bone paper by day, a dark sky by night; a serif for reading,
+   a sans for navigation, a mono for numbers that are measured. */
+
+:root {
+  --ground: #f3efe6;
+  --panel: #e9e4d7;
+  --ink: #16181d;
+  --soft: #54575f;
+  --rule: #cfc8b7;
+  --accent: #b0321b;
+  --teal: #0c6a66;
+  --focus: #0c6a66;
+
+  --font-serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --step--1: 0.875rem;
+  --step-0: 1.0625rem;
+  --step-1: 1.25rem;
+  --step-2: 1.625rem;
+  --step-3: 2.25rem;
+  --step-4: clamp(2.5rem, 5vw, 3.5rem);
+
+  --gutter: clamp(1.25rem, 5vw, 4rem);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --ground: #0c0f14;
+  --panel: #141922;
+  --ink: #ece8dd;
+  --soft: #a8a59c;
+  --rule: #2c323d;
+  --accent: #ff9072;
+  --teal: #62cfc6;
+  --focus: #62cfc6;
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 100%;
+  line-height: 1.55;
+  font-optical-sizing: auto;
+  -webkit-text-size-adjust: 100%;
+  scrollbar-color: var(--rule) var(--ground);
+  accent-color: var(--accent);
+  caret-color: var(--accent);
+}
+
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  font-size: var(--step-0);
+}
+
+main {
+  flex: 1;
+}
+
+::selection {
+  background: var(--teal);
+  color: var(--ground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+p {
+  margin: 0 0 1em;
+  text-wrap: pretty;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-decoration-thickness: 0.06em;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
+}
+
+a:hover {
+  text-decoration-thickness: 0.12em;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 78rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+.numeric {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.fine {
+  color: var(--soft);
+  font-size: var(--step--1);
+  font-family: var(--font-sans);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- inside pages ---------- */
+
+.page-head {
+  padding-block: clamp(3rem, 9vw, 6.5rem) clamp(2rem, 5vw, 3.5rem);
+}
+
+.page-head h1 {
+  font-size: var(--step-4);
+}
+
+.page-head .lede {
+  max-width: 38rem;
+  margin: 1.25rem 0 0;
+  color: var(--soft);
+  font-size: var(--step-1);
+  line-height: 1.45;
+}
+
+/* A section: its heading sits in a narrow left column, its content to the right. */
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
+  column-gap: clamp(1.5rem, 5vw, 4.5rem);
+  padding-block: clamp(2.25rem, 5vw, 3.75rem);
+  border-top: 1px solid var(--rule);
+}
+
+.section > h2 {
+  font-size: var(--step-2);
+}
+
+.section > h2 + * {
+  min-width: 0;
+}
+
+.prose {
+  max-width: 40rem;
+}
+
+.prose > :last-child {
+  margin-bottom: 0;
+}
+
+.more {
+  margin: 1.75rem 0 0;
+  font-family: var(--font-sans);
+  font-size: var(--step--1);
+}
+
+/* ---------- lists of papers, news, people ---------- */
+
+.entries > li {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  column-gap: 1.5rem;
+  padding-block: 1.1rem;
+  border-top: 1px solid var(--rule);
+}
+
+/* Lists whose left column holds a full date. */
+.entries.dated > li {
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+}
+
+.entries > li:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.entries .when {
+  margin: 0.2em 0 0;
+  color: var(--soft);
+}
+
+.entries h3 {
+  font-size: var(--step-1);
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+}
+
+.entries p {
+  margin: 0.3rem 0 0;
+  max-width: 44rem;
+}
+
+.entries .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-family: var(--font-sans);
+  font-size: var(--step--1);
+}
+
+/* A group member's name in an author list. */
+.member {
+  text-decoration: underline;
+  text-decoration-color: var(--teal);
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.2em;
+}
+
+.katex {
+  font-size: 1.04em;
+}
+
+@media (max-width: 760px) {
+  .section {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1.25rem;
+  }
+
+  .entries > li,
+  .entries.dated > li {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0.15rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

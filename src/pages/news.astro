@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import { news, verb, type NewsItem } from '../data/news';
+
+// "Coming up" is decided when the site is built, from the last day of each event.
+const today = new Date().toISOString().slice(0, 10);
+const upcoming = news.filter((n) => (n.end ?? n.date) >= today).reverse();
+const past = news.filter((n) => (n.end ?? n.date) < today);
+
+const groups: [string, NewsItem[]][] = [
+  ['Coming up', upcoming],
+  ['Earlier', past],
+];
+---
+
+<Base title="News" description="Talks, schools and workshops of the String Theory Group at Bose Institute, Kolkata.">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>News</h1>
+      <p class="lede">Talks given, and schools and workshops attended, by members of the group.</p>
+    </header>
+
+    {
+      groups.map(
+        ([heading, items]) =>
+          items.length > 0 && (
+            <section class="section">
+              <h2>{heading}</h2>
+              <ul class="entries dated">
+                {items.map((item) => (
+                  <li>
+                    <p class="when numeric">{item.when}</p>
+                    <div>
+                      <h3>{item.url ? <a href={item.url}>{item.title}</a> : item.title}</h3>
+                      <p>{item.where}</p>
+                      <p class="fine">
+                        {item.kind}, {verb(item)} {item.who.join(' and ')}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ),
+      )
+    }
+  </div>
+</Base>

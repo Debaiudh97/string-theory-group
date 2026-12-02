@@ -1,0 +1,50 @@
+---
+import { isMember, type Publication } from '../lib/publications';
+
+interface Props {
+  papers: Publication[];
+  /** Print the year in the left column once per year (the full list) or the arXiv number (short lists). */
+  side?: 'year' | 'arxiv';
+}
+
+const { papers, side = 'arxiv' } = Astro.props;
+const firstOfYear = papers.map((p, i) => i === 0 || p.year !== papers[i - 1].year);
+---
+
+<ul class="entries">
+  {
+    papers.map((p, i) => (
+      <li>
+        <p class="when numeric">{side === 'year' ? (firstOfYear[i] ? p.year : '') : p.arxiv}</p>
+        <div>
+          <h3 set:html={p.titleHtml} />
+          <p>
+            {p.authors.map((a, j) => (
+              <>
+                {isMember(a) ? <span class="member">{a}</span> : a}
+                {j < p.authors.length - 1 ? ', ' : ''}
+              </>
+            ))}
+          </p>
+          <p class="links">
+            {p.venue && <cite>{p.venue}</cite>}
+            {p.arxiv && (
+              <a href={`https://arxiv.org/abs/${p.arxiv}`}>
+                arXiv:{p.arxiv}
+              </a>
+            )}
+            {p.doi && <a href={`https://doi.org/${p.doi}`}>Journal</a>}
+            {p.arxiv && <a href={`https://inspirehep.net/literature?q=${encodeURIComponent(`arxiv:${p.arxiv}`)}`}>INSPIRE</a>}
+          </p>
+        </div>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  cite {
+    color: var(--soft);
+    font-style: italic;
+  }
+</style>

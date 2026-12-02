@@ -1,0 +1,21 @@
+{
+  "name": "string-theory-group",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.15.0",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "papers": "curl -sL 'https://inspirehep.net/api/literature?q=a%20Pramod.Shukla.1%20and%20de%20%3E%3D%202022-12&size=250&sort=mostrecent&format=bibtex' -o src/data/publications.bib"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.7",
+    "@fontsource-variable/instrument-sans": "^5.3.0",
+    "@fontsource-variable/newsreader": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "astro": "^7.4.14",
+    "katex": "0.16.47"
+  }
+}

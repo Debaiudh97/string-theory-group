@@ -1,0 +1,129 @@
+---
+import Base from '../layouts/Base.astro';
+import { leader, students, former } from '../data/people';
+---
+
+<Base title="People" description="Members of the String Theory Group at Bose Institute, Kolkata.">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>People</h1>
+    </header>
+
+    <section class="section">
+      <h2>Group leader</h2>
+      <div>
+        <h3 class="name">{leader.name}</h3>
+        <p class="role">{leader.title}. {leader.since}.</p>
+        <p class="role">{leader.interests}.</p>
+        <p class="links">
+          <a href={`mailto:${leader.email}`}>{leader.email}</a>
+          {leader.links.map((l) => <a href={l.href}>{l.label}</a>)}
+        </p>
+        <ul class="career">
+          {
+            leader.career.map((c) => (
+              <li>
+                <span class="numeric">{c.years}</span>
+                <span>{c.what}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>PhD students</h2>
+      <ul class="people">
+        {
+          students.map((s) => (
+            <li>
+              <h3 class="name">{s.name}</h3>
+              <p class="role">{s.role}. {s.since}.</p>
+              {s.links.length > 0 && <p class="links">{s.links.map((l) => <a href={l.href}>{l.label}</a>)}</p>}
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="section">
+      <h2>Former members</h2>
+      <div>
+        <p class="fine intro">MSc students and long-term visitors.</p>
+        <ul class="people">
+          {
+            former.map((f) => (
+              <li>
+                <h3 class="name small">{f.name}</h3>
+                <p class="role">{f.from}. {f.period}.</p>
+                <p class="role">{f.work}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .name {
+    font-size: var(--step-3);
+    letter-spacing: -0.02em;
+  }
+
+  .name.small {
+    font-size: var(--step-2);
+  }
+
+  .role {
+    max-width: 38rem;
+    margin: 0.4rem 0 0;
+    color: var(--soft);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0.75rem 0 0;
+    font-family: var(--font-sans);
+    font-size: var(--step--1);
+  }
+
+  .people {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    gap: 2.25rem clamp(1.5rem, 4vw, 3.5rem);
+  }
+
+  .intro {
+    margin-bottom: 1.5rem;
+  }
+
+  .career {
+    max-width: 42rem;
+    margin-top: 2.25rem;
+  }
+
+  .career li {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    column-gap: 1.5rem;
+    padding-block: 0.6rem;
+    border-top: 1px solid var(--rule);
+  }
+
+  .career .numeric {
+    padding-top: 0.2em;
+    color: var(--soft);
+  }
+
+  @media (max-width: 760px) {
+    .career li {
+      grid-template-columns: 6rem minmax(0, 1fr);
+      column-gap: 1rem;
+    }
+  }
+</style>

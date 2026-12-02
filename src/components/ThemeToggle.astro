@@ -1,0 +1,55 @@
+---
+// Light / dark switch, written as a word naming the theme you would switch to.
+// The choice is remembered on this device.
+---
+
+<button class="theme-toggle" type="button">
+  <span class="to-dark">Dark</span>
+  <span class="to-light">Light</span>
+  <span class="visually-hidden"> theme</span>
+</button>
+
+<script>
+  const button = document.querySelector<HTMLButtonElement>('.theme-toggle');
+  button?.addEventListener('click', () => {
+    const root = document.documentElement;
+    const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try {
+      localStorage.setItem('theme', next);
+    } catch {
+      // Private browsing: the choice just lasts for this page.
+    }
+  });
+</script>
+
+<style>
+  .theme-toggle {
+    padding: 0;
+    background: none;
+    border: 0;
+    color: var(--soft);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+
+  .theme-toggle:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 0.06em;
+  }
+
+  .to-light {
+    display: none;
+  }
+
+  :global([data-theme='dark']) .to-dark {
+    display: none;
+  }
+
+  :global([data-theme='dark']) .to-light {
+    display: inline;
+  }
+</style>

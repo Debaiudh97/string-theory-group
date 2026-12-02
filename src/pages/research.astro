@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+import PaperList from '../components/PaperList.astro';
+import { themes } from '../data/research';
+import { papersByArxiv } from '../lib/publications';
+import { href } from '../lib/paths';
+---
+
+<Base title="Research" description="Research themes of the String Theory Group at Bose Institute, Kolkata.">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>Research</h1>
+      <p class="lede">
+        Five connected lines of work, all aimed at getting realistic cosmology and particle physics out of type IIB
+        string compactifications.
+      </p>
+    </header>
+
+    {
+      themes.map((t) => (
+        <section class="section" id={t.id}>
+          <h2>{t.title}</h2>
+          <div>
+            <p class="prose text">{t.text}</p>
+            <PaperList papers={papersByArxiv(t.papers)} />
+          </div>
+        </section>
+      ))
+    }
+
+    <p class="more"><a href={href('/publications/')}>The full list of papers</a></p>
+  </div>
+</Base>
+
+<style>
+  .text {
+    margin-bottom: 2.25rem;
+    font-size: var(--step-1);
+    line-height: 1.5;
+  }
+
+  .section {
+    scroll-margin-top: 1rem;
+  }
+</style>

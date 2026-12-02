@@ -1,0 +1,46 @@
+---
+import { group } from '../data/group';
+import { href } from '../lib/paths';
+---
+
+<footer class="colophon">
+  <div class="wrap row">
+    <p>
+      {group.name}, {group.department}, <a href={group.instituteUrl}>{group.institute}</a>, {group.city}.
+    </p>
+    <p class="fine">
+      Maintained by <a href={group.maintainer.url}>{group.maintainer.name}</a>, a member of the group. The
+      institute’s own record of the group is on
+      <a href={group.facultyPage}>its faculty page</a>.
+      <a href={href('/contact/')}>Contact</a>
+    </p>
+  </div>
+</footer>
+
+<style>
+  .colophon {
+    margin-top: clamp(3rem, 8vw, 6rem);
+    border-top: 1px solid var(--rule);
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 3rem;
+    padding-block: 2rem 2.5rem;
+  }
+
+  p {
+    margin: 0;
+    max-width: 34rem;
+  }
+
+  .row > p:first-child {
+    font-size: var(--step-0);
+  }
+
+  a {
+    color: inherit;
+  }
+</style>

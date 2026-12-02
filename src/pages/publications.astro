@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import PaperList from '../components/PaperList.astro';
+import { group } from '../data/group';
+import { publications } from '../lib/publications';
+---
+
+<Base title="Publications" description="Papers from the String Theory Group at Bose Institute, Kolkata.">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>Publications</h1>
+      <p class="lede">
+        The {publications.length} papers written since the group began at Bose Institute in December 2022. Group
+        members are <span class="member">underlined</span>. The list comes from
+        <a href={group.inspire}>INSPIRE</a>.
+      </p>
+    </header>
+
+    <section class="list">
+      <PaperList papers={publications} side="year" />
+    </section>
+  </div>
+</Base>
+
+<style>
+  .list {
+    padding-top: clamp(2rem, 4vw, 3rem);
+    border-top: 1px solid var(--rule);
+  }
+</style>
