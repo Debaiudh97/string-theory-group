@@ -11,6 +11,7 @@ Cool paper and navy ink by day and a deep navy sky by night, with one computed o
 | `--soft` | `#475569` | `#9aa8bd` | secondary text |
 | `--rule` | `#cbd5e1` | `#25304a` | hairlines |
 | `--accent` | `#1e4fa3` | `#8ab4ff` | links, slider thumb, current page |
+| `--gilt` | `#c8962a` | `#e3b451` | gold as line and fill: rule starts, title strokes, current page, slider, selected degree |
 | `--gold` | `#8f5a05` | `#e3b451` | focus ring, selection, member underline |
 
 The figure's patches run navy, blue, gold (`STOPS` in `src/lib/calabi-yau.ts`) and

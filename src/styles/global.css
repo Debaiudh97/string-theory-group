@@ -9,7 +9,9 @@
   --soft: #475569;
   --rule: #cbd5e1;
   --accent: #1e4fa3;
-  --gold: #8f5a05;
+  --gold: #8f5a05; /* gold as text */
+  --gilt: #c8962a; /* gold as line and fill */
+  --on-gilt: #0f1b2d;
   --focus: #8f5a05;
 
   --font-serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
@@ -36,6 +38,7 @@
   --rule: #25304a;
   --accent: #8ab4ff;
   --gold: #e3b451;
+  --gilt: #e3b451;
   --focus: #e3b451;
   color-scheme: dark;
 }
@@ -55,8 +58,8 @@ html {
   font-optical-sizing: auto;
   -webkit-text-size-adjust: 100%;
   scrollbar-color: var(--rule) var(--ground);
-  accent-color: var(--accent);
-  caret-color: var(--accent);
+  accent-color: var(--gilt);
+  caret-color: var(--gilt);
 }
 
 body {
@@ -106,6 +109,7 @@ a {
 }
 
 a:hover {
+  text-decoration-color: var(--gilt);
   text-decoration-thickness: 0.12em;
 }
 
@@ -154,6 +158,16 @@ ul {
   font-size: var(--step-4);
 }
 
+/* A short gold stroke under each page's title. */
+.page-head h1::after {
+  content: '';
+  display: block;
+  width: 3rem;
+  height: 2px;
+  margin-top: 1.25rem;
+  background: var(--gilt);
+}
+
 .page-head .lede {
   max-width: 38rem;
   margin: 1.25rem 0 0;
@@ -177,7 +191,8 @@ ul {
   position: absolute;
   inset: 0 0 auto;
   height: 1px;
-  background: var(--rule);
+  /* Each rule starts in gold. */
+  background: linear-gradient(to right, var(--gilt) 0 3rem, var(--rule) 3rem);
   transform-origin: left;
 }
 
@@ -225,7 +240,7 @@ ul {
 
 .entries .when {
   margin: 0.2em 0 0;
-  color: var(--soft);
+  color: var(--gold);
 }
 
 .entries h3 {
@@ -250,7 +265,7 @@ ul {
 /* A group member's name in an author list. */
 .member {
   text-decoration: underline;
-  text-decoration-color: var(--gold);
+  text-decoration-color: var(--gilt);
   text-decoration-thickness: 0.1em;
   text-underline-offset: 0.2em;
 }
