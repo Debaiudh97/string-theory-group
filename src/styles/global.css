@@ -50,7 +50,16 @@
 }
 
 html {
-  background: var(--ground);
+  /* The backdrop: a faint lattice of points, a blue glow where the figure
+     sits and a gold one low on the other side. It stays put as the page scrolls. */
+  --dot: color-mix(in oklab, var(--ink) 11%, transparent);
+  background-color: var(--ground);
+  background-image:
+    radial-gradient(circle at 76% 14%, color-mix(in oklab, var(--accent) 15%, transparent), transparent 44rem),
+    radial-gradient(circle at 6% 92%, color-mix(in oklab, var(--gilt) 14%, transparent), transparent 38rem),
+    radial-gradient(var(--dot) 1px, transparent 1.6px);
+  background-size: auto, auto, 30px 30px;
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-serif);
   font-size: 100%;
