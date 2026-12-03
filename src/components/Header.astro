@@ -83,12 +83,20 @@ const here = Astro.url.pathname;
   }
 
   @media (max-width: 760px) {
-    .home {
+    /* Name and theme switch on the first row, the five links across the second. */
+    nav {
+      order: 3;
       width: 100%;
     }
 
-    nav {
-      flex: 1;
+    nav ul {
+      flex-wrap: nowrap;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    nav a {
+      font-size: 0.875rem;
     }
   }
 </style>

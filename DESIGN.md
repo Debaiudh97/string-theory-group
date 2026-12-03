@@ -1,19 +1,19 @@
 # Design
 
-A sheet of bone paper by day and a dark sky by night, with one computed object on it.
+Cool paper and navy ink by day and a deep navy sky by night, with one computed object on it.
 
 ## Colour
 
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--ground` | `#f3efe6` | `#0c0f14` | page |
-| `--ink` | `#16181d` | `#ece8dd` | text |
-| `--soft` | `#54575f` | `#a8a59c` | secondary text |
-| `--rule` | `#cfc8b7` | `#2c323d` | hairlines |
-| `--accent` | `#b0321b` | `#ff9072` | links, slider thumb, current page |
-| `--teal` | `#0c6a66` | `#62cfc6` | focus ring, selection, member underline |
+| `--ground` | `#f6f8fb` | `#0a1020` | page |
+| `--ink` | `#0f1b2d` | `#e8edf5` | text |
+| `--soft` | `#475569` | `#9aa8bd` | secondary text |
+| `--rule` | `#cbd5e1` | `#25304a` | hairlines |
+| `--accent` | `#1e4fa3` | `#8ab4ff` | links, slider thumb, current page |
+| `--gold` | `#8f5a05` | `#e3b451` | focus ring, selection, member underline |
 
-The figure's patches run teal, ochre, vermilion (`STOPS` in `src/lib/calabi-yau.ts`) and
+The figure's patches run navy, blue, gold (`STOPS` in `src/lib/calabi-yau.ts`) and
 are the same in both themes.
 
 ## Type

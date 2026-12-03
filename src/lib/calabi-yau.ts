@@ -79,12 +79,12 @@ export function point(n: number, k1: number, k2: number, xi: number, theta: numb
   return [SCALE * re1, SCALE * re2, SCALE * (Math.cos(alpha) * im1 + Math.sin(alpha) * im2)];
 }
 
-// Three stops: the first phase index runs teal -> ochre -> vermilion,
+// Three stops: the first phase index runs navy -> blue -> gold,
 // the second makes the patch lighter or darker.
 const STOPS: [number, number, number][] = [
-  [0.07, 0.5, 0.5],
-  [0.86, 0.68, 0.3],
-  [0.8, 0.27, 0.15],
+  [0.1, 0.27, 0.6],
+  [0.42, 0.58, 0.8],
+  [0.86, 0.6, 0.14],
 ];
 
 export function patchColor(n: number, k1: number, k2: number): [number, number, number] {

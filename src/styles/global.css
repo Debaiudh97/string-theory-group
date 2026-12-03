@@ -1,16 +1,16 @@
 /* String Theory Group, Bose Institute.
-   One sheet of bone paper by day, a dark sky by night; a serif for reading,
+   Cool paper and navy ink by day, a deep navy sky by night, gold for emphasis; a serif for reading,
    a sans for navigation, a mono for numbers that are measured. */
 
 :root {
-  --ground: #f3efe6;
-  --panel: #e9e4d7;
-  --ink: #16181d;
-  --soft: #54575f;
-  --rule: #cfc8b7;
-  --accent: #b0321b;
-  --teal: #0c6a66;
-  --focus: #0c6a66;
+  --ground: #f6f8fb;
+  --panel: #e9eef5;
+  --ink: #0f1b2d;
+  --soft: #475569;
+  --rule: #cbd5e1;
+  --accent: #1e4fa3;
+  --gold: #8f5a05;
+  --focus: #8f5a05;
 
   --font-serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
   --font-sans: 'Instrument Sans Variable', system-ui, sans-serif;
@@ -29,14 +29,14 @@
 }
 
 [data-theme='dark'] {
-  --ground: #0c0f14;
-  --panel: #141922;
-  --ink: #ece8dd;
-  --soft: #a8a59c;
-  --rule: #2c323d;
-  --accent: #ff9072;
-  --teal: #62cfc6;
-  --focus: #62cfc6;
+  --ground: #0a1020;
+  --panel: #121a2e;
+  --ink: #e8edf5;
+  --soft: #9aa8bd;
+  --rule: #25304a;
+  --accent: #8ab4ff;
+  --gold: #e3b451;
+  --focus: #e3b451;
   color-scheme: dark;
 }
 
@@ -72,7 +72,7 @@ main {
 }
 
 ::selection {
-  background: var(--teal);
+  background: var(--gold);
   color: var(--ground);
 }
 
@@ -168,7 +168,17 @@ ul {
   grid-template-columns: minmax(0, 15rem) minmax(0, 1fr);
   column-gap: clamp(1.5rem, 5vw, 4.5rem);
   padding-block: clamp(2.25rem, 5vw, 3.75rem);
-  border-top: 1px solid var(--rule);
+  position: relative;
+}
+
+/* The rule above a section is its own box so that it can be drawn in on scroll. */
+.section::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background: var(--rule);
+  transform-origin: left;
 }
 
 .section > h2 {
@@ -240,7 +250,7 @@ ul {
 /* A group member's name in an author list. */
 .member {
   text-decoration: underline;
-  text-decoration-color: var(--teal);
+  text-decoration-color: var(--gold);
   text-decoration-thickness: 0.1em;
   text-underline-offset: 0.2em;
 }
@@ -259,6 +269,76 @@ ul {
   .entries.dated > li {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 0.15rem;
+  }
+}
+
+/* ---------- motion ----------
+   Like the figure, a section gathers as it arrives: its rule is drawn across,
+   its heading comes into focus and its content settles. All of it follows the
+   scroll, and everything is in place without it.
+   Longhands only: a minifier folds the timeline into the 'animation'
+   shorthand, which browsers reject. */
+
+@keyframes draw {
+  from {
+    scale: 0 1;
+  }
+}
+
+@keyframes focus {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    translate: 0 1.75rem;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .section::before,
+    .section > h2,
+    .section > h2 + * {
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: view();
+    }
+
+    .section::before {
+      animation-name: draw;
+      animation-range: entry 0% cover 28%;
+    }
+
+    .section > h2 {
+      animation-name: focus;
+      animation-range: entry 20% cover 20%;
+    }
+
+    .section > h2 + * {
+      animation-name: settle;
+      animation-range: entry 10% cover 26%;
+    }
+  }
+}
+
+/* Moving between pages: the old page lets go and the new one settles in. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+
+  ::view-transition-old(root) {
+    animation-duration: 0.18s;
+  }
+
+  ::view-transition-new(root) {
+    animation-duration: 0.4s;
+    animation-timing-function: var(--ease-out);
   }
 }
 
