@@ -23,7 +23,7 @@ const equation = (n: number) => katex.renderToString(`z_1^{${n}} + z_2^{${n}} = 
     <canvas
       tabindex="0"
       role="img"
-      aria-label="A cross-section of a Calabi-Yau space, drawn in three dimensions. Drag, or use the arrow keys, to turn it."
+      aria-label="A cross-section of a Calabi-Yau space, drawn in three dimensions, at first as a cloud of dust. Click, or press Enter, to gather it into a surface; then drag, or use the arrow keys, to turn it."
     ></canvas>
   </div>
 
@@ -36,7 +36,7 @@ const equation = (n: number) => katex.renderToString(`z_1^{${n}} + z_2^{${n}} = 
           </span>
         ))
       }
-      projected into three dimensions.{' '}<span class="hint">Drag to turn it.</span>
+      projected into three dimensions.{' '}<span class="hint dusty">Click to gather the dust into the surface.</span><span class="hint solid">Drag to turn it, click for a ripple, double-click to scatter it again.</span>
     </p>
 
     <form class="controls" onsubmit="return false">
@@ -76,32 +76,55 @@ const equation = (n: number) => katex.renderToString(`z_1^{${n}} + z_2^{${n}} = 
 
   const VERT = `#version 300 es
     in vec3 aPos; in vec3 aNormal; in vec3 aColor; in vec2 aUv;
-    uniform mat3 uR; uniform float uDist; uniform vec2 uScale;
-    out vec3 vN; out vec3 vC; out vec2 vUv;
+    uniform mat3 uR; uniform float uDist; uniform vec2 uScale; uniform vec3 uRipple;
+    uniform float uDust; uniform float uTime; uniform vec2 uPointer; uniform float uHover; uniform float uSize;
+    out vec3 vN; out vec3 vC; out vec2 vUv; out float vWave;
+    float hash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
     void main() {
       vec3 p = uR * aPos;
       vN = uR * aNormal; vC = aColor; vUv = aUv;
+      // A click sends one wave out from where it landed (uRipple: x, y, seconds since).
+      float t = uRipple.z;
+      float phase = distance(p.xy, uRipple.xy) - t * 1.3;
+      vWave = t < 0.0 ? 0.0 : sin(phase * 16.0) * exp(-phase * phase * 14.0) * exp(-t * 1.5);
+      p += vN * vWave * 0.06;
+      // As dust, each point wanders about its place and is blown off by the pointer.
+      float id = float(gl_VertexID);
+      vec3 j = vec3(hash(id), hash(id + 0.37), hash(id + 0.71)) - 0.5;
+      vec3 wander = j * 0.07 + 0.035 * sin(uTime * (0.6 + j.yzx) + j.zxy * 40.0);
+      vec2 away = p.xy - uPointer;
+      float gust = uHover * exp(-dot(away, away) / 0.06);
+      wander += vec3(normalize(away + 1e-4) * (0.22 + 0.3 * j.x), j.z * 0.5) * gust;
+      p += wander * uDust;
+      gl_PointSize = uSize * (0.7 + hash(id + 0.13));
       float w = (uDist - p.z) / uDist;
       gl_Position = vec4(p.xy * uScale, -p.z * 0.5 * w, w);
     }`;
 
   const FRAG = `#version 300 es
     precision highp float;
-    in vec3 vN; in vec3 vC; in vec2 vUv;
+    in vec3 vN; in vec3 vC; in vec2 vUv; in float vWave;
     uniform vec3 uLight; uniform float uLines;
+    uniform vec2 uPointer; uniform float uHover; uniform float uRes;
+    uniform float uPoints; uniform float uFade;
     out vec4 o;
     void main() {
+      if (uPoints > 0.5 && distance(gl_PointCoord, vec2(0.5)) > 0.5) discard;
       vec3 n = normalize(vN);
       float back = step(n.z, 0.0);
       n = mix(n, -n, back);
       float diffuse = max(dot(n, uLight), 0.0);
       vec3 c = vC * (0.5 + 0.62 * diffuse) * mix(1.0, 0.78, back);
+      // The surface lights up under the pointer and along the crest of a ripple.
+      vec2 dp = gl_FragCoord.xy / uRes * 2.0 - 1.0 - uPointer;
+      float glow = uHover * exp(-dot(dp, dp) / 0.07);
+      c *= 1.0 + 0.4 * glow + 0.7 * abs(vWave);
       // Fine coordinate lines of constant xi and theta on each patch.
       vec2 g = vUv * uLines;
       vec2 f = abs(fract(g - 0.5) - 0.5) / fwidth(g);
       float line = 1.0 - clamp(min(f.x, f.y), 0.0, 1.0);
-      c = mix(c, c * 0.6, line * 0.5);
-      o = vec4(c, 1.0);
+      c = mix(c, c * 0.6, line * (0.5 + 0.4 * glow) * (1.0 - uPoints));
+      o = vec4(c, 1.0) * uFade; // premultiplied, so it fades against the page
     }`;
 
   function start(root: HTMLElement) {
@@ -138,6 +161,13 @@ const equation = (n: number) => katex.renderToString(`z_1^{${n}} + z_2^{${n}} = 
 
     const uR = gl.getUniformLocation(program, 'uR');
     const uScale = gl.getUniformLocation(program, 'uScale');
+    const uRipple = gl.getUniformLocation(program, 'uRipple');
+    const uPointer = gl.getUniformLocation(program, 'uPointer');
+    const uHover = gl.getUniformLocation(program, 'uHover');
+    const uRes = gl.getUniformLocation(program, 'uRes');
+    const [uDust, uTime, uSize, uPoints, uFade] = ['uDust', 'uTime', 'uSize', 'uPoints', 'uFade'].map((u) =>
+      gl.getUniformLocation(program, u),
+    );
     gl.uniform1f(gl.getUniformLocation(program, 'uDist'), CAMERA_DISTANCE);
     gl.uniform3fv(gl.getUniformLocation(program, 'uLight'), LIGHT);
     gl.uniform1f(gl.getUniformLocation(program, 'uLines'), 6);
@@ -153,6 +183,15 @@ const equation = (n: number) => katex.renderToString(`z_1^{${n}} + z_2^{${n}} = 
       visible: true,
       frame: 0,
       last: 0,
+    };
+    // What the pointer adds: a glow and a slight lean toward it, the momentum
+    // of a throw, and the ripple of a click. Each eases out in draw().
+    const fx = { x: 0, y: 0, hover: 0, hoverTo: 0, tx: 0, ty: 0, txTo: 0, tyTo: 0, vx: 0, vy: 0, rx: 0, ry: 0, rippleAt: -1, dust: 0, dustTo: 0 };
+    // It rests as dust and a click gathers it; with reduced motion it is solid from the start.
+    const setDust = (on: boolean) => {
+      fx.dustTo = on && !still.matches ? 1 : 0;
+      root.classList.toggle('is-solid', !fx.dustTo);
+      request();
     };
     let surface: Surface;
 
@@ -172,18 +211,61 @@ const equation = (n: number) => katex.renderToString(`z_1^{${n}} + z_2^{${n}} = 
 
     function draw(now: number) {
       state.frame = 0;
-      if (state.spinning) {
-        const dt = state.last ? Math.min(now - state.last, 50) : 0;
-        state.R = multiply(state.R, rotZ(dt * 0.00012));
-        state.last = now;
+      const dt = state.last ? Math.min(now - state.last, 50) : 0;
+      state.last = now;
+      let more = state.spinning;
+      if (state.spinning) state.R = multiply(state.R, rotZ(dt * 0.00012));
+
+      if (fx.vx || fx.vy) {
+        state.R = multiply(multiply(rotX(fx.vy * dt), rotY(fx.vx * dt)), state.R);
+        const decay = Math.exp(-dt / 600);
+        fx.vx *= decay;
+        fx.vy *= decay;
+        if (Math.hypot(fx.vx, fx.vy) < 2e-5) fx.vx = fx.vy = 0;
+        else more = true;
       }
+
+      const ease = 1 - Math.exp(-dt / 140);
+      fx.hover += (fx.hoverTo - fx.hover) * ease;
+      fx.tx += (fx.txTo - fx.tx) * ease;
+      fx.ty += (fx.tyTo - fx.ty) * ease;
+      fx.dust += (fx.dustTo - fx.dust) * (1 - Math.exp(-dt / 320));
+      if (Math.abs(fx.dustTo - fx.dust) < 0.002) fx.dust = fx.dustTo;
+      if (fx.dust > 0) more = true; // dust never sits still
+      const settling = Math.abs(fx.hoverTo - fx.hover) + Math.abs(fx.txTo - fx.tx) + Math.abs(fx.tyTo - fx.ty);
+      if (settling > 0.003) more = true;
+      else [fx.hover, fx.tx, fx.ty] = [fx.hoverTo, fx.txTo, fx.tyTo];
+
+      let rippleT = fx.rippleAt < 0 ? -1 : (now - fx.rippleAt) / 1000;
+      if (rippleT > 2.5) rippleT = fx.rippleAt = -1;
+      if (rippleT >= 0) more = true;
+
       gl!.viewport(0, 0, canvas.width, canvas.height);
       gl!.clear(gl!.COLOR_BUFFER_BIT | gl!.DEPTH_BUFFER_BIT);
-      gl!.uniformMatrix3fv(uR, true, state.R);
+      gl!.uniformMatrix3fv(uR, true, multiply(multiply(rotX(fx.ty), rotY(fx.tx)), state.R));
       gl!.uniform2f(uScale, 1, 1);
-      gl!.drawElements(gl!.TRIANGLES, surface.indices.length, gl!.UNSIGNED_INT, 0);
+      gl!.uniform3f(uRipple, fx.rx, fx.ry, Math.max(rippleT, -1));
+      gl!.uniform2f(uPointer, fx.x, fx.y);
+      gl!.uniform1f(uHover, fx.hover);
+      gl!.uniform1f(uRes, canvas.width);
+      gl!.uniform1f(uTime, (now / 1000) % 1000);
+      gl!.uniform1f(uSize, canvas.width / 260);
+      const step = (x: number) => { const t = Math.min(Math.max(x, 0), 1); return t * t * (3 - 2 * t); };
+      if (fx.dust > 0) {
+        gl!.uniform1f(uDust, fx.dust);
+        gl!.uniform1f(uPoints, 1);
+        gl!.uniform1f(uFade, step(fx.dust / 0.15));
+        gl!.drawArrays(gl!.POINTS, 0, surface.positions.length / 3);
+      }
+      if (fx.dust < 0.4) {
+        gl!.uniform1f(uDust, 0);
+        gl!.uniform1f(uPoints, 0);
+        gl!.uniform1f(uFade, 1 - step(fx.dust / 0.4));
+        gl!.drawElements(gl!.TRIANGLES, surface.indices.length, gl!.UNSIGNED_INT, 0);
+      }
       root.classList.add('is-live');
-      if (state.spinning) request();
+      if (more) request();
+      else state.last = 0;
     }
 
     function request() {
@@ -202,32 +284,83 @@ const equation = (n: number) => katex.renderToString(`z_1^{${n}} + z_2^{${n}} = 
 
     const stopSpinning = () => {
       state.spinning = false;
-      state.last = 0;
     };
     const turn = (dx: number, dy: number) => {
       state.R = multiply(multiply(rotX(dy), rotY(dx)), state.R);
       request();
     };
+    const ripple = (x: number, y: number) => {
+      if (still.matches) return;
+      [fx.rx, fx.ry, fx.rippleAt] = [x, y, performance.now()];
+      request();
+    };
+    // Where the pointer is, in the canvas's own -1..1 frame, y upward.
+    const locate = (e: PointerEvent) => {
+      const r = canvas.getBoundingClientRect();
+      fx.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+      fx.y = 1 - ((e.clientY - r.top) / r.height) * 2;
+    };
+    const lean = (on: boolean) => {
+      fx.txTo = on && !still.matches ? fx.x * 0.1 : 0;
+      fx.tyTo = on && !still.matches ? -fx.y * 0.1 : 0;
+    };
 
-    let drag: { x: number; y: number } | null = null;
+    let drag: { x: number; y: number; t: number; moved: number; gathered: boolean } | null = null;
     canvas.addEventListener('pointerdown', (e) => {
-      drag = { x: e.clientX, y: e.clientY };
+      drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: 0, gathered: fx.dustTo === 1 };
+      setDust(false);
       canvas.setPointerCapture(e.pointerId);
-      stopSpinning();
+      fx.vx = fx.vy = 0; // Catching it stops a throw.
+      lean(false);
       root.classList.add('is-held');
     });
     canvas.addEventListener('pointermove', (e) => {
-      if (!drag) return;
-      const k = 3.2 / canvas.clientWidth;
-      turn((e.clientX - drag.x) * k, (e.clientY - drag.y) * k);
-      drag = { x: e.clientX, y: e.clientY };
+      locate(e);
+      fx.hoverTo = 1;
+      if (!drag) {
+        lean(e.pointerType === 'mouse');
+        request();
+        return;
+      }
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      drag.moved += Math.abs(dx) + Math.abs(dy);
+      if (drag.moved > 4) {
+        // Past a few pixels it is a drag, not a click.
+        const k = 3.2 / canvas.clientWidth;
+        const ms = Math.max(e.timeStamp - drag.t, 1);
+        [fx.vx, fx.vy] = [(dx * k) / ms, (dy * k) / ms];
+        stopSpinning();
+        turn(dx * k, dy * k);
+      }
+      Object.assign(drag, { x: e.clientX, y: e.clientY, t: e.timeStamp });
+      request();
     });
-    const release = () => {
+    canvas.addEventListener('pointerup', (e) => {
+      if (drag && drag.moved <= 4 && !drag.gathered) ripple(fx.x, fx.y);
+      // Let go while moving and it keeps turning; let go at rest and it stays.
+      if (!drag || drag.moved <= 4 || still.matches || e.timeStamp - drag.t > 80) fx.vx = fx.vy = 0;
       drag = null;
       root.classList.remove('is-held');
-    };
-    canvas.addEventListener('pointerup', release);
-    canvas.addEventListener('pointercancel', release);
+      request();
+    });
+    canvas.addEventListener('pointercancel', () => {
+      drag = null;
+      fx.vx = fx.vy = 0;
+      root.classList.remove('is-held');
+    });
+    canvas.addEventListener('dblclick', () => {
+      if (fx.dust < 0.1) setDust(true);
+    });
+    canvas.addEventListener('pointerenter', (e) => {
+      locate(e);
+      fx.hoverTo = 1;
+      request();
+    });
+    canvas.addEventListener('pointerleave', () => {
+      fx.hoverTo = 0;
+      lean(false);
+      request();
+    });
 
     canvas.addEventListener('keydown', (e) => {
       const step = 0.12;
@@ -237,8 +370,16 @@ const equation = (n: number) => katex.renderToString(`z_1^{${n}} + z_2^{${n}} = 
         ArrowUp: [0, -step],
         ArrowDown: [0, step],
       };
+      const gather = fx.dustTo === 1;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (gather) setDust(false);
+        else ripple(0, 0);
+        return;
+      }
       const move = moves[e.key];
       if (!move) return;
+      setDust(false);
       e.preventDefault();
       stopSpinning();
       turn(...move);
@@ -283,6 +424,8 @@ const equation = (n: number) => katex.renderToString(`z_1^{${n}} + z_2^{${n}} = 
     });
 
     rebuild();
+    setDust(true);
+    fx.dust = fx.dustTo;
     resize();
     request();
   }
@@ -369,7 +512,8 @@ const equation = (n: number) => katex.renderToString(`z_1^{${n}} + z_2^{${n}} = 
     display: none;
   }
 
-  .is-live .hint {
+  .is-live:not(.is-solid) .dusty,
+  .is-live.is-solid .solid {
     display: inline;
   }
 
